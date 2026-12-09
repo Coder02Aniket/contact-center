@@ -1,0 +1,22 @@
+spring:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  security:
+    jwt:
+      secret: integration-test-only-secret-at-least-32-bytes-long
+  bootstrap:
+    supervisor:
+      email: ""
+      password: ""
+
+logging:
+  level:
+    com.github.dockerjava: WARN
+    org.testcontainers: INFO
+    org.springframework.web: INFO

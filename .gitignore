@@ -1,0 +1,39 @@
+# Build output
+target/
+build/
+!**/src/**/build/
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar
+.mvn/wrapper/maven-wrapper.properties.bak
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.project
+.classpath
+.settings/
+.factorypath
+
+# Local environment and secrets
+.env
+.env.local
+*.pem
+*.p12
+*.jks
+
+# Node / frontend (added in Phase 4)
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# Logs and OS noise
+*.log
+logs/
+.DS_Store
+Thumbs.db

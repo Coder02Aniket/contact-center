@@ -1,0 +1,14 @@
+# Normalize all text to LF in the repository and the working tree.
+# Windows-only entry points keep CRLF so cmd.exe parses them.
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
