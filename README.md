@@ -4,8 +4,9 @@ Routes customer chats to agents by skill, priority and wait time, streams messag
 real time, and gives supervisors a live view of queues and agent states.
 
 Built as a portfolio project: one deployable Spring Boot app split into modules, PostgreSQL
-with Flyway migrations, Redis for atomic assignment, STOMP over WebSocket, a React frontend,
-Testcontainers integration tests, GitHub Actions CI and k6 load tests.
+with Flyway migrations for routing and assignment, Redis for live presence in Phase 3, STOMP
+over WebSocket, a React frontend, Testcontainers integration tests, GitHub Actions CI and k6
+load tests.
 
 ## Stack
 
@@ -68,7 +69,24 @@ interfaces, never through another module's repositories.
 The default `JWT_SECRET` is a local development value. Production deployments must set
 their own secret and must not set the bootstrap supervisor variables.
 
+## API
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | public | Create a customer account; returns an access token and sets the refresh cookie |
+| `POST` | `/api/auth/login` | public | Exchange credentials for tokens |
+| `POST` | `/api/auth/refresh` | refresh cookie | Rotate the refresh token and issue a new access token |
+| `POST` | `/api/auth/logout` | refresh cookie | Revoke the refresh-token family |
+| `GET` | `/api/me` | authenticated | Current account |
+| `POST` | `/api/agents` | supervisor | Provision an agent account and profile |
+| `POST` | `/api/chats` | customer | Create a chat request and attempt immediate assignment |
+| `GET` | `/api/chats/{id}` | owner, assigned agent, supervisor | Current chat state |
+| `GET` | `/api/chats/waiting` | supervisor | Waiting chats ordered by priority then age |
+| `POST` | `/api/chats/{id}/accept` | assigned agent | Accept an assignment within the timeout |
+| `POST` | `/api/chats/{id}/close` | owner, assigned agent, supervisor | Close the chat and release the agent slot |
+
 ## Status
 
-Phase 1 (foundation) is in progress. The full plan, module ownership and decision log live
-in [PLAN.md](PLAN.md).
+Phase 2 (routing core) is in progress: skill/priority/longest-wait assignment, atomic
+capacity enforcement, accept and timeout requeue. The full plan, module ownership and
+decision log live in [PLAN.md](PLAN.md).

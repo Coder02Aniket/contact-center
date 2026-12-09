@@ -44,6 +44,11 @@ app:
       secure: ${COOKIE_SECURE:false}
       same-site: Strict
       path: /api/auth
+  routing:
+    # How long an assigned agent has to accept before the chat returns to the queue.
+    assignment-timeout: ${CHAT_ASSIGNMENT_TIMEOUT:20s}
+    # Sweep cadence in milliseconds. One timer for the whole application.
+    sweep-interval: ${CHAT_SWEEP_INTERVAL:5000}
   bootstrap:
     supervisor:
       email: ${APP_BOOTSTRAP_SUPERVISOR_EMAIL:}

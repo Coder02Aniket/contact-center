@@ -89,13 +89,18 @@ it together with `users`.
 | D9 | Redis wired in Phase 1 (compose + starter + container asserted in test base) | Phase 2's atomic assignment depends on it; proving connectivity early avoids a mid-phase detour | Phase 1 |
 | D10 | CSRF for the refresh cookie handled by `SameSite=Strict` + rotation, documented as a tradeoff | Only one cookie-authenticated state-changing route; full double-submit CSRF is disproportionate here | Phase 1 |
 | D11 | `users.display_name` added (NOT NULL, derived from the email local part when not supplied) | Without it the customer widget has no label for an agent except the agent's email address. Treats the plan's `users` column list as a minimum, not a maximum | Phase 1 |
+| D12 | Agent capacity is `agents.active_chats` + a conditional single-row `UPDATE ... WHERE active_chats < capacity`, not a COUNT of chats under an agent row lock | `SKIP LOCKED` prevents double assignment but says nothing about capacity. A counter makes the capacity check atomic and deadlock-free by construction; a COUNT would require holding an agent lock while reading another table, so lock ordering would have to be argued in review | Phase 2 |
+| D13 | The claim loop skips chats no eligible agent can take (bounded at 500 per call) instead of stopping at the head of the queue | One chat requiring a skill nobody staffs would otherwise block every chat behind it. Priority order is preserved over the set of assignable chats | Phase 2 |
+| D14 | `POST /api/chats/{id}/accept` and `GET /api/chats/{id}` added | The timeout/requeue rule is untestable without an accept path, and the customer widget needs to poll its own chat until Phase 3 adds STOMP. Neither adds a new state or table | Phase 2 |
 
 ### Open questions
 
 | # | Question | Blocks | Status |
 |---|---|---|---|
 | Q1 | Is `POST /api/agents` (supervisor provisioning, used for the 403 test) in scope for Phase 1? | Phase 1 commit 3 | Accepted into Phase 1 |
-| Q2 | Node/npm not on PATH — needed for Phase 4 | Phase 4 | Open |
+| Q2 | Node/npm not on PATH - needed for Phase 4 | Phase 4 | Resolved: Bun 1.4.4 is on PATH. Use `bun install` and run Vite under Bun (`bunx --bun vite`) so no Node install is required |
+| Q3 | The design requires the accept countdown to come from the API, but `ChatResponse` currently exposes `assignedAt` only. Add an absolute `acceptDeadline` (or `assignmentTimeoutSeconds`) in Phase 3 alongside the STOMP assignment push | Phase 4 | Open |
+| Q4 | Customers need a skill catalog to choose from, and skills currently exist only when an agent is provisioned with one. Add `GET /api/skills` when the widget is built | Phase 4 | Open |
 
 ---
 

@@ -42,6 +42,14 @@ public class Agent {
     @Column(nullable = false)
     private int capacity;
 
+    /**
+     * Number of chats currently assigned or active for this agent. Maintained by the
+     * conditional UPDATE in AgentRepository, never by loading and saving the entity,
+     * because a read-modify-write would lose concurrent increments.
+     */
+    @Column(name = "active_chats", nullable = false)
+    private int activeChats;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -65,6 +73,7 @@ public class Agent {
         this.userId = Objects.requireNonNull(userId, "userId");
         this.status = AgentStatus.OFFLINE;
         this.capacity = capacity;
+        this.activeChats = 0;
         this.skills = new HashSet<>(Objects.requireNonNull(skills, "skills"));
     }
 
@@ -84,6 +93,9 @@ public class Agent {
         if (capacity < 1) {
             throw new IllegalArgumentException("capacity must be positive");
         }
+        if (capacity < activeChats) {
+            throw new IllegalArgumentException("capacity cannot be below the number of active chats");
+        }
         this.capacity = capacity;
     }
 
@@ -101,6 +113,10 @@ public class Agent {
 
     public int getCapacity() {
         return capacity;
+    }
+
+    public int getActiveChats() {
+        return activeChats;
     }
 
     public Instant getCreatedAt() {

@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -48,7 +49,11 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         assertThat(redisTemplate.getConnectionFactory().getConnection().ping()).isEqualTo("PONG");
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "select count(*) from flyway_schema_history where success", Integer.class);
-        assertThat(appliedMigrations).isEqualTo(3);
+        // Every migration on the classpath applied exactly once, so adding V5 does not
+        // mean editing an assertion in an unrelated test.
+        int migrationsOnClasspath = new PathMatchingResourcePatternResolver()
+                .getResources("classpath:db/migration/V*.sql").length;
+        assertThat(appliedMigrations).isEqualTo(migrationsOnClasspath);
     }
 
     @Test
