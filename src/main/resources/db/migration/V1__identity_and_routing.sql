@@ -21,7 +21,7 @@ CREATE TABLE agents (
     id         uuid PRIMARY KEY,
     user_id    uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     status     varchar(20) NOT NULL,
-    capacity   smallint    NOT NULL DEFAULT 3,
+    capacity   integer     NOT NULL DEFAULT 3,
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT agents_user_unique UNIQUE (user_id),
     CONSTRAINT agents_status_check CHECK (status IN ('AVAILABLE', 'BUSY', 'OFFLINE')),
