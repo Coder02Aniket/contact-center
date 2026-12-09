@@ -246,6 +246,9 @@ Delivered as: `/app/chat.send`, `/topic/chat/{chatId}`, `/user/queue/assignments
 `/user/queue/errors`, `/app/presence`, `/topic/supervisor/overview`, with
 `GET /api/supervisor/overview` as the first paint (D20).
 
+Status: all tests green (75/75), CI passing on main, repo public at
+https://github.com/Coder02Aniket/contact-center.
+
 ## 8. Phase 4 — Frontend
 
 - `frontend/` React + Vite: customer widget, agent console, supervisor dashboard.

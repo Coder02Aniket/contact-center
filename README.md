@@ -110,6 +110,22 @@ watch a transcript but cannot speak in it.
 
 ## Status
 
-Phase 3 (real-time chat and presence) is in progress: STOMP messaging with assignment push,
-Redis-backed presence, requeue on disconnect and the supervisor feed. The full plan, module
-ownership and decision log live in [PLAN.md](PLAN.md).
+Phase 3 (real-time chat and presence) is complete: STOMP messaging with assignment push,
+Redis-backed presence with TTL, requeue on disconnect (both ASSIGNED and ACTIVE), the supervisor
+overview feed on `/topic/supervisor/overview`, and `GET /api/supervisor/overview` as the initial
+paint. The full plan, module ownership and decision log live in [PLAN.md](PLAN.md).
+
+### WebSocket (STOMP) destinations
+
+| Direction | Destination | Purpose |
+|---|---|---|
+| client → server | `/app/chat.send` | Send `{ "chatId", "body" }`; stored then broadcast |
+| server → client | `/topic/chat/{chatId}` | New messages and chat state changes |
+| server → agent | `/user/queue/assignments` | Chat handed to this agent |
+| server → client | `/user/queue/errors` | Rejected frame; the connection stays open |
+| client → agent | `/app/presence` | `{ "status": "AVAILABLE" \| "BUSY" \| "OFFLINE" }` |
+| server → supervisor | `/topic/supervisor/overview` | Periodic overview snapshot |
+
+Subscriptions and sends are authorized server-side: only the customer, the assigned agent
+and supervisors may read a chat, and only the two participants may write. A supervisor can
+watch a transcript but cannot speak in it.
