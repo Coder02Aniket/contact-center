@@ -52,6 +52,10 @@ app:
   websocket:
     # Browser origins allowed to open the STOMP endpoint. The JWT is still required.
     allowed-origin-patterns: ${WS_ALLOWED_ORIGINS:http://localhost:5173}
+  presence:
+    # Redis backstop for a crashed process; normal disconnects are reported by STOMP.
+    session-ttl: ${PRESENCE_SESSION_TTL:90s}
+    refresh-interval-ms: ${PRESENCE_REFRESH_INTERVAL_MS:30000}
   bootstrap:
     supervisor:
       email: ${APP_BOOTSTRAP_SUPERVISOR_EMAIL:}

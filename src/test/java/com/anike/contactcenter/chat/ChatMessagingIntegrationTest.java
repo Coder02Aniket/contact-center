@@ -15,8 +15,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -156,12 +154,6 @@ class ChatMessagingIntegrationTest extends AbstractStompIntegrationTest {
                 chatId);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         return response;
-    }
-
-    private static HttpEntity<Void> bearer(TestAccount account) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(account.token());
-        return new HttpEntity<>(headers);
     }
 
     private static String topic(UUID chatId) {

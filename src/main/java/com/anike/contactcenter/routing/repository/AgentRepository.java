@@ -56,6 +56,23 @@ public interface AgentRepository extends JpaRepository<Agent, UUID> {
     int updateStatus(@Param("id") UUID id, @Param("status") AgentStatus status);
 
     /**
+     * Conditional status change used when going online: a reconnect must not overwrite
+     * an explicit BUSY with AVAILABLE.
+     */
+    @Transactional
+    @Modifying
+    @Query("update Agent a set a.status = :target where a.id = :id and a.status = :expected")
+    int updateStatusIf(
+            @Param("id") UUID id,
+            @Param("expected") AgentStatus expected,
+            @Param("target") AgentStatus target);
+
+    @Transactional
+    @Modifying
+    @Query("update Agent a set a.status = :status where a.status <> :status")
+    int updateAllStatus(@Param("status") AgentStatus status);
+
+    /**
      * Reserves one slot. A single-row conditional UPDATE: zero rows means the agent is
      * full, gone or not AVAILABLE, and the caller simply tries the next candidate.
      * Because the condition is re-evaluated after any row-lock wait under READ COMMITTED,

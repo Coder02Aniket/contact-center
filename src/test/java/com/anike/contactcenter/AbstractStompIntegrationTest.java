@@ -32,6 +32,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -193,6 +195,16 @@ public abstract class AbstractStompIntegrationTest {
         });
     }
 
+    protected HttpEntity<Void> bearer(TestAccount account) {
+        return bearer(account.token());
+    }
+
+    protected HttpEntity<Void> bearer(String token) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        return new HttpEntity<>(headers);
+    }
+
     protected static <T> T await(CompletableFuture<T> future) {
         try {
             return future.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
@@ -227,6 +239,17 @@ public abstract class AbstractStompIntegrationTest {
     protected void resetState() {
         jdbcTemplate.update("delete from chat_sessions");
         jdbcTemplate.update("update agents set active_chats = 0");
+    }
+
+    /**
+     * Provisioned but never brought online; used to prove that a CONNECT is what makes an
+     * agent routable.
+     */
+    protected AgentAccount newOfflineAgent(String skill, int capacity) {
+        String email = uniqueEmail("agent");
+        AgentResponse agent = agentProvisioningService.provision(
+                new ProvisionAgentRequest(email, PASSWORD, "Agent", capacity, List.of(skill)));
+        return new AgentAccount(agent.id(), agent.userId(), email, token(agent.userId(), email, Role.AGENT));
     }
 
     protected TestAccount newCustomer() {

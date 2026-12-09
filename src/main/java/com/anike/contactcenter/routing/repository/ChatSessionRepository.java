@@ -67,6 +67,29 @@ public interface ChatSessionRepository extends JpaRepository<ChatSession, UUID> 
     @Query(value = "SELECT * FROM chat_sessions WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<ChatSession> findByIdForUpdate(@Param("id") UUID id);
 
+    /**
+     * Locks every chat an agent still holds so an offline transition can requeue them
+     * one at a time. ORDER BY id gives concurrent lifecycle calls the same lock order.
+     * A second caller in READ COMMITTED re-evaluates the predicate after the wait, so a
+     * chat already requeued is not returned twice.
+     */
+    @Query(value = """
+            SELECT * FROM chat_sessions
+            WHERE assigned_agent_id = :agentId
+              AND status IN ('ASSIGNED', 'ACTIVE')
+            ORDER BY id
+            FOR UPDATE
+            """, nativeQuery = true)
+    List<ChatSession> claimInProgressForAgent(@Param("agentId") UUID agentId);
+
+    @Query(value = """
+            SELECT * FROM chat_sessions
+            WHERE status IN ('ASSIGNED', 'ACTIVE')
+            ORDER BY id
+            FOR UPDATE
+            """, nativeQuery = true)
+    List<ChatSession> claimAllInProgress();
+
     @EntityGraph(attributePaths = "requiredSkill")
     List<ChatSession> findByStatusOrderByPriorityAscCreatedAtAsc(ChatStatus status);
 }

@@ -1,6 +1,7 @@
 package com.anike.contactcenter.routing.service;
 
 import com.anike.contactcenter.routing.domain.ChatSession;
+import com.anike.contactcenter.routing.event.ChatRequeuedEvent;
 import com.anike.contactcenter.routing.repository.AgentRepository;
 import com.anike.contactcenter.routing.repository.ChatSessionRepository;
 import java.time.Duration;
@@ -8,6 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,17 +25,20 @@ public class AssignmentTimeoutRequeuer {
 
     private final ChatSessionRepository chatRepository;
     private final AgentRepository agentRepository;
+    private final ApplicationEventPublisher events;
     private final Duration assignmentTimeout;
 
     public AssignmentTimeoutRequeuer(
             ChatSessionRepository chatRepository,
             AgentRepository agentRepository,
+            ApplicationEventPublisher events,
             @Value("${app.routing.assignment-timeout:20s}") Duration assignmentTimeout) {
         if (assignmentTimeout.isZero() || assignmentTimeout.isNegative()) {
             throw new IllegalArgumentException("assignment-timeout must be positive");
         }
         this.chatRepository = chatRepository;
         this.agentRepository = agentRepository;
+        this.events = events;
         this.assignmentTimeout = assignmentTimeout;
     }
 
@@ -49,6 +54,8 @@ public class AssignmentTimeoutRequeuer {
             if (agentId != null) {
                 agentRepository.releaseCapacity(agentId);
             }
+            events.publishEvent(new ChatRequeuedEvent(
+                    chat.getId(), chat.getCustomerId(), agentId, ChatRequeuedEvent.Reason.TIMEOUT));
         }
         return expired.size();
     }

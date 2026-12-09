@@ -108,8 +108,27 @@ public class ChatSession {
      */
     public void requeue() {
         requireStatus(ChatStatus.ASSIGNED, "only an assigned chat can be requeued");
+        returnToQueue();
+    }
+
+    /**
+     * Returns an assigned or already-accepted chat to the queue because its agent is
+     * gone. acceptedAt is cleared with the assignment so the next agent gets a full
+     * accept window and the transcript has no second-hand acceptance time. Messages are
+     * untouched: the next agent must be able to read the conversation so far.
+     */
+    public void requeueFromAgent() {
+        if (!isInProgress()) {
+            throw new IllegalStateException(
+                    "only an in-progress chat can be returned to the queue (was " + status + ")");
+        }
+        returnToQueue();
+    }
+
+    private void returnToQueue() {
         this.assignedAgentId = null;
         this.assignedAt = null;
+        this.acceptedAt = null;
         this.status = ChatStatus.WAITING;
     }
 
