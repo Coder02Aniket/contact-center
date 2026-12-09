@@ -21,6 +21,14 @@ public interface AgentRepository extends JpaRepository<Agent, UUID> {
     List<Agent> findByStatus(AgentStatus status);
 
     /**
+     * The supervisor roster. Skills are fetched eagerly because the snapshot is built
+     * outside the repository call.
+     */
+    @EntityGraph(attributePaths = "skills")
+    @Query("select a from Agent a order by a.id")
+    List<Agent> findAllWithSkills();
+
+    /**
      * Candidates for a chat with no required skill. Skills are fetched eagerly because
      * the routing strategy reads them outside the repository call.
      */

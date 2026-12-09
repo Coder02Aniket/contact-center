@@ -14,6 +14,9 @@ app:
     # Tests drive the sweeper explicitly with a moved clock; the timer must not fire
     # mid-test and requeue assignments that a test is asserting on.
     sweep-interval: 3600000
+  supervisor:
+    # Keep the feed test fast without waiting two seconds per frame.
+    refresh-interval-ms: 250
   bootstrap:
     supervisor:
       email: ""

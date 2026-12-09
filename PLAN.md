@@ -92,6 +92,12 @@ it together with `users`.
 | D12 | Agent capacity is `agents.active_chats` + a conditional single-row `UPDATE ... WHERE active_chats < capacity`, not a COUNT of chats under an agent row lock | `SKIP LOCKED` prevents double assignment but says nothing about capacity. A counter makes the capacity check atomic and deadlock-free by construction; a COUNT would require holding an agent lock while reading another table, so lock ordering would have to be argued in review | Phase 2 |
 | D13 | The claim loop skips chats no eligible agent can take (bounded at 500 per call) instead of stopping at the head of the queue | One chat requiring a skill nobody staffs would otherwise block every chat behind it. Priority order is preserved over the set of assignable chats | Phase 2 |
 | D14 | `POST /api/chats/{id}/accept` and `GET /api/chats/{id}` added | The timeout/requeue rule is untestable without an accept path, and the customer widget needs to poll its own chat until Phase 3 adds STOMP. Neither adds a new state or table | Phase 2 |
+| D15 | `messages` is owned by `chat`; routing exposes a `ChatDirectory` snapshot of participants and status | Lets the transcript live in its own module without creating a second source of truth for who may enter a room. The participant rule is one call into routing, which still owns the chat row | Phase 3 |
+| D16 | STOMP identity comes from the same JWT at CONNECT; authorization runs in a `ChannelInterceptor` on SUBSCRIBE and SEND | A check in the UI is not a boundary. A denied frame is dropped and a `StompError` is delivered on `/user/queue/errors`, so one bad subscription cannot tear down a healthy session | Phase 3 |
+| D17 | Presence records live sessions as a Redis set `presence:user:{id}` with a refreshed TTL; `agents.status` remains routing's source of truth | Postgres answers "may this agent take work", Redis answers "is another tab still open"; neither can answer both. A crashed process loses its set to the TTL instead of pinning an agent online forever | Phase 3 |
+| D18 | Reconnect only flips `OFFLINE` to `AVAILABLE`; an explicit `BUSY` survives a second tab | Otherwise opening a second tab would silently put an agent back into rotation | Phase 3 |
+| D19 | An agent disconnect requeues every `ASSIGNED` and `ACTIVE` chat, releasing one capacity slot per chat; startup reconciliation marks all agents `OFFLINE` and requeues everything in progress | PLAN §7 says disconnect requeues active chats, and a chat accepted mid-conversation is the one that most needs a new agent. Startup applies the same rule to a crash, which is sound only because deployment is single-instance | Phase 3 |
+| D20 | The supervisor overview is one record served by `GET /api/supervisor/overview` and pushed every 2 s (configurable) to `/topic/supervisor/overview` | One shape for first paint and live updates, so the dashboard parses a single document. A periodic rebuild shows growing wait times without a timer per chat | Phase 3 |
 
 ### Open questions
 
@@ -99,7 +105,7 @@ it together with `users`.
 |---|---|---|---|
 | Q1 | Is `POST /api/agents` (supervisor provisioning, used for the 403 test) in scope for Phase 1? | Phase 1 commit 3 | Accepted into Phase 1 |
 | Q2 | Node/npm not on PATH - needed for Phase 4 | Phase 4 | Resolved: Bun 1.4.4 is on PATH. Use `bun install` and run Vite under Bun (`bunx --bun vite`) so no Node install is required |
-| Q3 | The design requires the accept countdown to come from the API, but `ChatResponse` currently exposes `assignedAt` only. Add an absolute `acceptDeadline` (or `assignmentTimeoutSeconds`) in Phase 3 alongside the STOMP assignment push | Phase 4 | Open |
+| Q3 | The design requires the accept countdown to come from the API, but `ChatResponse` currently exposes `assignedAt` only. Add an absolute `acceptDeadline` (or `assignmentTimeoutSeconds`) in Phase 3 alongside the STOMP assignment push | Phase 4 | Open — carried into the first Phase 4 task. The assignment push carries `assignedAt` and the timeout is server configuration (`CHAT_ASSIGNMENT_TIMEOUT`), so the console cannot derive the deadline yet |
 | Q4 | Customers need a skill catalog to choose from, and skills currently exist only when an agent is provisioned with one. Add `GET /api/skills` when the widget is built | Phase 4 | Open |
 
 ---
@@ -235,6 +241,10 @@ assignments, run 20 times in a loop.
 - Supervisor feed of queue depth, wait times and agent states.
 - Tests: two STOMP clients (customer + agent) exchange messages; non-participant cannot
   subscribe; disconnect triggers re-queue.
+
+Delivered as: `/app/chat.send`, `/topic/chat/{chatId}`, `/user/queue/assignments`,
+`/user/queue/errors`, `/app/presence`, `/topic/supervisor/overview`, with
+`GET /api/supervisor/overview` as the first paint (D20).
 
 ## 8. Phase 4 — Frontend
 

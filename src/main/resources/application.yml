@@ -56,6 +56,9 @@ app:
     # Redis backstop for a crashed process; normal disconnects are reported by STOMP.
     session-ttl: ${PRESENCE_SESSION_TTL:90s}
     refresh-interval-ms: ${PRESENCE_REFRESH_INTERVAL_MS:30000}
+  supervisor:
+    # How often the overview snapshot is rebuilt and pushed to /topic/supervisor/overview.
+    refresh-interval-ms: ${SUPERVISOR_REFRESH_INTERVAL_MS:2000}
   bootstrap:
     supervisor:
       email: ${APP_BOOTSTRAP_SUPERVISOR_EMAIL:}

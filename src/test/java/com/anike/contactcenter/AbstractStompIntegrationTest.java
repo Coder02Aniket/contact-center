@@ -15,6 +15,8 @@ import com.anike.contactcenter.routing.repository.AgentRepository;
 import com.anike.contactcenter.routing.service.AgentProvisioningService;
 import com.anike.contactcenter.routing.service.ChatService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.websocket.ContainerProvider;
+import jakarta.websocket.WebSocketContainer;
 import java.lang.reflect.Type;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -63,6 +65,7 @@ public abstract class AbstractStompIntegrationTest {
 
     protected static final String PASSWORD = "correct-horse-battery";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    private static final int INBOUND_BUFFER_BYTES = 512 * 1024;
 
     @LocalServerPort
     protected int port;
@@ -131,7 +134,12 @@ public abstract class AbstractStompIntegrationTest {
     }
 
     protected CompletableFuture<StompSession> connectAsync(String token) {
-        WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+        // The container's default inbound text ceiling is 8 KB. A supervisor overview
+        // carrying the full agent roster is larger than that, and an over-sized frame
+        // closes the socket instead of failing the assertion that actually cares.
+        WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+        container.setDefaultMaxTextMessageBufferSize(INBOUND_BUFFER_BYTES);
+        WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient(container));
         MappingJackson2MessageConverter converter = new MappingJackson2MessageConverter();
         converter.setObjectMapper(objectMapper);
         client.setMessageConverter(converter);

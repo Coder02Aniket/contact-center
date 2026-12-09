@@ -43,8 +43,9 @@ running. No local database is required, and no test touches the compose services
 src/main/java/com/anike/contactcenter/
   auth/       accounts, JWT issuance, refresh tokens
   routing/    agents, skills, queues, routing strategies, chat assignment
-  chat/       messages and conversation persistence
-  presence/   online state, heartbeats, supervisor feed
+  chat/       messages, transcripts and STOMP messaging
+  presence/   online state, heartbeats, disconnect handling
+  supervisor/ queue depth, wait times and the live overview feed
   common/     error handling, security and web helpers
 src/main/resources/db/migration/   Flyway migrations (the only source of schema truth)
 frontend/                          React + Vite app (Phase 4)
@@ -65,6 +66,9 @@ interfaces, never through another module's repositories.
 | `JWT_SECRET` | local dev value | HS256 signing key, minimum 32 bytes |
 | `COOKIE_SECURE` | `false` | Mark the refresh cookie `Secure` (set `true` behind HTTPS) |
 | `APP_BOOTSTRAP_SUPERVISOR_EMAIL` / `_PASSWORD` | unset | Creates the first supervisor on startup when both are set |
+| `WS_ALLOWED_ORIGINS` | `http://localhost:5173` | Browser origins allowed to open the STOMP endpoint |
+| `PRESENCE_SESSION_TTL` | `90s` | Redis backstop for a crashed process that never sent a disconnect |
+| `SUPERVISOR_REFRESH_INTERVAL_MS` | `2000` | How often the supervisor overview is rebuilt and pushed |
 
 The default `JWT_SECRET` is a local development value. Production deployments must set
 their own secret and must not set the bootstrap supervisor variables.
@@ -84,9 +88,28 @@ their own secret and must not set the bootstrap supervisor variables.
 | `GET` | `/api/chats/waiting` | supervisor | Waiting chats ordered by priority then age |
 | `POST` | `/api/chats/{id}/accept` | assigned agent | Accept an assignment within the timeout |
 | `POST` | `/api/chats/{id}/close` | owner, assigned agent, supervisor | Close the chat and release the agent slot |
+| `GET` | `/api/chats/{id}/messages` | owner, assigned agent, supervisor | Transcript in send order |
+| `GET` | `/api/supervisor/overview` | supervisor | Queue depth, wait times and the agent roster |
+
+### WebSocket (STOMP)
+
+Connect to `/ws` with the access token in a `Bearer` `Authorization` header on CONNECT.
+
+| Direction | Destination | Purpose |
+|---|---|---|
+| client → server | `/app/chat.send` | Send `{ "chatId", "body" }`; stored then broadcast |
+| server → client | `/topic/chat/{chatId}` | New messages and chat state changes |
+| server → agent | `/user/queue/assignments` | Chat handed to this agent |
+| server → client | `/user/queue/errors` | Rejected frame; the connection stays open |
+| client → agent | `/app/presence` | `{ "status": "AVAILABLE" \| "BUSY" \| "OFFLINE" }` |
+| server → supervisor | `/topic/supervisor/overview` | Periodic overview snapshot |
+
+Subscriptions and sends are authorized server-side: only the customer, the assigned agent
+and supervisors may read a chat, and only the two participants may write. A supervisor can
+watch a transcript but cannot speak in it.
 
 ## Status
 
-Phase 2 (routing core) is in progress: skill/priority/longest-wait assignment, atomic
-capacity enforcement, accept and timeout requeue. The full plan, module ownership and
-decision log live in [PLAN.md](PLAN.md).
+Phase 3 (real-time chat and presence) is in progress: STOMP messaging with assignment push,
+Redis-backed presence, requeue on disconnect and the supervisor feed. The full plan, module
+ownership and decision log live in [PLAN.md](PLAN.md).
