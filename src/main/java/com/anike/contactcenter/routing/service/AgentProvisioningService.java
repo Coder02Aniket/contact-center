@@ -35,10 +35,11 @@ public class AgentProvisioningService {
     @Transactional
     public AgentResponse provision(ProvisionAgentRequest request) {
         ProvisionedAccount account =
-                accountProvisioningService.createUser(request.email(), request.password(), Role.AGENT);
+                accountProvisioningService.createUser(
+                        request.email(), request.password(), Role.AGENT, request.displayName());
         Agent agent = Agent.provision(account.id(), request.capacity(), resolveSkills(request.skills()));
         agentRepository.save(agent);
-        return AgentResponse.from(agent, account.email());
+        return AgentResponse.from(agent, account.email(), account.displayName());
     }
 
     /**

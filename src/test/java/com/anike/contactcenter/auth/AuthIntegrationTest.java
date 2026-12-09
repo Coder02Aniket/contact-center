@@ -48,7 +48,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         assertThat(redisTemplate.getConnectionFactory().getConnection().ping()).isEqualTo("PONG");
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "select count(*) from flyway_schema_history where success", Integer.class);
-        assertThat(appliedMigrations).isEqualTo(2);
+        assertThat(appliedMigrations).isEqualTo(3);
     }
 
     @Test
@@ -74,7 +74,23 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + readAccessToken(result)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.displayName").value(localPart(email)))
                 .andExpect(jsonPath("$.role").value("CUSTOMER"));
+    }
+
+    @Test
+    void registrationKeepsAnExplicitDisplayName() throws Exception {
+        String email = uniqueEmail("named");
+
+        MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .contentType(APPLICATION_JSON)
+                        .content(json(Map.of("email", email, "password", PASSWORD, "displayName", "Ada Lovelace"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + readAccessToken(result)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Ada Lovelace"));
     }
 
     @Test
@@ -140,7 +156,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
         String supervisorEmail = uniqueEmail("supervisor");
-        accountProvisioningService.createUser(supervisorEmail, PASSWORD, Role.SUPERVISOR);
+        accountProvisioningService.createUser(supervisorEmail, PASSWORD, Role.SUPERVISOR, null);
 
         mockMvc.perform(post("/api/agents")
                         .header("Authorization", "Bearer " + accessTokenFor(supervisorEmail, PASSWORD))
@@ -149,6 +165,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("OFFLINE"))
                 .andExpect(jsonPath("$.capacity").value(3))
+                .andExpect(jsonPath("$.displayName").value("Provisioned Agent"))
                 .andExpect(jsonPath("$.skills.length()").value(2))
                 .andExpect(jsonPath("$.email").value(org.hamcrest.Matchers.startsWith("agent-created-")))
                 .andExpect(jsonPath("$.password").doesNotExist());
@@ -157,7 +174,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
     @Test
     void skillNamesAreDeduplicatedCaseInsensitively() throws Exception {
         String supervisorEmail = uniqueEmail("supervisor-skills");
-        accountProvisioningService.createUser(supervisorEmail, PASSWORD, Role.SUPERVISOR);
+        accountProvisioningService.createUser(supervisorEmail, PASSWORD, Role.SUPERVISOR, null);
 
         String skill = "Priority-" + UUID.randomUUID();
         Map<String, Object> request = Map.of(
@@ -178,6 +195,7 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
         return Map.of(
                 "email", email,
                 "password", PASSWORD,
+                "displayName", "Provisioned Agent",
                 "capacity", 3,
                 "skills", List.of("Billing", "Technical"));
     }
@@ -204,6 +222,10 @@ class AuthIntegrationTest extends AbstractIntegrationTest {
 
     private String json(Object value) throws Exception {
         return objectMapper.writeValueAsString(value);
+    }
+
+    private static String localPart(String email) {
+        return email.substring(0, email.indexOf('@'));
     }
 
     private static String uniqueEmail(String prefix) {

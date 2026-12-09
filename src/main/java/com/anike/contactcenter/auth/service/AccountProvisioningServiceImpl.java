@@ -21,13 +21,13 @@ class AccountProvisioningServiceImpl implements AccountProvisioningService {
 
     @Override
     @Transactional
-    public ProvisionedAccount createUser(String email, String rawPassword, Role role) {
+    public ProvisionedAccount createUser(String email, String rawPassword, Role role, String displayName) {
         String normalizedEmail = User.normalizeEmail(email);
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ConflictException("An account with this email already exists");
         }
-        User user = User.register(normalizedEmail, passwordEncoder.encode(rawPassword), role);
+        User user = User.register(normalizedEmail, passwordEncoder.encode(rawPassword), role, displayName);
         userRepository.save(user);
-        return new ProvisionedAccount(user.getId(), user.getEmail(), user.getRole());
+        return new ProvisionedAccount(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole());
     }
 }

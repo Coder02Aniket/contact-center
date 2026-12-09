@@ -128,7 +128,7 @@ answered, the UI must degrade to the safe version on the right.
 | Wait thresholds for the 3 px wait bar | 60 s (calm) / 180 s (attention), per-queue configurable | Bar uses a single neutral fill and only the numeric wait carries meaning. |
 | Priority is an ordered small integer | Rendered as `P1`/`P2`/`P3` in a fixed 26 px slot; no invented labels | Render the raw value in the same slot; never map to "High/Medium/Low" in the UI. |
 | Customer sees queue position or estimated wait | **Not shown.** The widget shows elapsed wait only, counted locally from the request time | Nothing to remove; the strip already only needs elapsed time. |
-| Agent display name | Derived from email local-part, set by the supervisor later | Show the email; never fabricate "first name". |
+| Agent display name | `users.display_name`, supplied at registration or provisioning; derived from the email local part when omitted | Always present in responses, so the customer widget never shows an agent's email. |
 | "Send back to queue" button in the assignment strip | Omitted if no explicit decline endpoint ships | Without it the strip has one action (Accept) and the timeout is the only way to decline — the countdown then carries the full message. |
 | Queue ↔ skill relationship | Not in the schema (`queues` has only a name) | Do not render "required skill" on a queue; skills are shown per agent and per chat session. |
 | Chat transcript pagination | First page returned with the session; older messages on demand | If not paginated, the transcript must still scroll without a "load more" affordance. |
@@ -172,7 +172,7 @@ answer in the UI.
 | # | Gap | Why it matters | Interim behaviour |
 |---|---|---|---|
 | C1 | No seed data for queues, skills or agents | Every screen is empty on a fresh clone; the demo has nothing to show | Ship a Flyway dev seed or a documented `curl` script before the frontend demo. Design must survive empty states regardless. |
-| C2 | No display name field on `users` | The agent console and transcript cannot show a person's name; emails are long and unreadable in a table | Show email local-part; keep the column at 160 px and truncate. |
+| C2 | ~~No display name field on `users`~~ **Resolved in Phase 1**: `display_name` is NOT NULL, backfilled from the email local part | Removes the risk of an agent's email reaching a customer | Use `displayName` from every user/agent response. |
 | C3 | Queue↔skill mapping is absent from the schema | The supervisor queue tile cannot say what the queue needs; the widget header cannot promise the right specialist | Queue tiles show name + depth + wait only. |
 | C4 | Accept timeout not specified | Copy and the countdown length are unknown | Read the duration from the API; never print "20 seconds" as a literal. |
 | C5 | Wait thresholds / SLA target per queue not modelled | "Overdue" needs a definition; "SLA" is a claim we cannot make | Use the design default above; the UI word is "waiting", never "breach". |

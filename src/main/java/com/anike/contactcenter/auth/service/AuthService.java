@@ -43,7 +43,8 @@ public class AuthService {
     @Transactional
     public AuthResult register(RegisterRequest request) {
         AccountProvisioningService.ProvisionedAccount account =
-                accountProvisioningService.createUser(request.email(), request.password(), Role.CUSTOMER);
+                accountProvisioningService.createUser(
+                        request.email(), request.password(), Role.CUSTOMER, request.displayName());
         return issueTokens(account.id(), account.email(), account.role());
     }
 

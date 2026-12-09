@@ -9,8 +9,12 @@ import java.util.UUID;
  */
 public interface AccountProvisioningService {
 
-    ProvisionedAccount createUser(String email, String rawPassword, Role role);
+    /**
+     * @param displayName optional; when null or blank it is derived from the email
+     *                    local part so every account always has a display name
+     */
+    ProvisionedAccount createUser(String email, String rawPassword, Role role, String displayName);
 
-    record ProvisionedAccount(UUID id, String email, Role role) {
+    record ProvisionedAccount(UUID id, String email, String displayName, Role role) {
     }
 }

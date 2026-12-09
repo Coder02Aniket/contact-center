@@ -55,17 +55,32 @@ class AuthServiceTest {
     @Test
     void registerCreatesACustomerAndReturnsBothTokens() {
         UUID userId = UUID.randomUUID();
-        when(accountProvisioningService.createUser("new@example.com", "long-enough-pass", Role.CUSTOMER))
-                .thenReturn(new ProvisionedAccount(userId, "new@example.com", Role.CUSTOMER));
+        when(accountProvisioningService.createUser("new@example.com", "long-enough-pass", Role.CUSTOMER, null))
+                .thenReturn(new ProvisionedAccount(userId, "new@example.com", "new", Role.CUSTOMER));
         when(jwtTokenService.issue(userId, "new@example.com", Role.CUSTOMER))
                 .thenReturn(new JwtTokenService.IssuedToken("access-token", 900));
         when(refreshTokenService.issue(userId)).thenReturn("refresh-token");
 
-        AuthResult result = authService.register(new RegisterRequest("new@example.com", "long-enough-pass"));
+        AuthResult result = authService.register(new RegisterRequest("new@example.com", "long-enough-pass", null));
 
         assertThat(result.accessToken()).isEqualTo("access-token");
         assertThat(result.refreshToken()).isEqualTo("refresh-token");
         assertThat(result.expiresInSeconds()).isEqualTo(900);
+    }
+
+    @Test
+    void registerForwardsAnExplicitDisplayName() {
+        UUID userId = UUID.randomUUID();
+        when(accountProvisioningService.createUser("named@example.com", "long-enough-pass", Role.CUSTOMER, "Ada Lovelace"))
+                .thenReturn(new ProvisionedAccount(userId, "named@example.com", "Ada Lovelace", Role.CUSTOMER));
+        when(jwtTokenService.issue(userId, "named@example.com", Role.CUSTOMER))
+                .thenReturn(new JwtTokenService.IssuedToken("access-token", 900));
+        when(refreshTokenService.issue(userId)).thenReturn("refresh-token");
+
+        authService.register(new RegisterRequest("named@example.com", "long-enough-pass", "Ada Lovelace"));
+
+        verify(accountProvisioningService)
+                .createUser("named@example.com", "long-enough-pass", Role.CUSTOMER, "Ada Lovelace");
     }
 
     @Test
@@ -80,7 +95,7 @@ class AuthServiceTest {
 
     @Test
     void loginWithWrongPasswordFailsAndIssuesNoTokens() {
-        User user = User.register("known@example.com", "$2a$10$hash", Role.AGENT);
+        User user = User.register("known@example.com", "$2a$10$hash", Role.AGENT, "Known Agent");
         when(userRepository.findByEmail("known@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", user.getPasswordHash())).thenReturn(false);
 
@@ -93,7 +108,7 @@ class AuthServiceTest {
 
     @Test
     void loginWithCorrectPasswordIssuesTokensForTheStoredRole() {
-        User user = User.register("agent@example.com", "$2a$10$hash", Role.AGENT);
+        User user = User.register("agent@example.com", "$2a$10$hash", Role.AGENT, "Agent Smith");
         when(userRepository.findByEmail("agent@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("right-password", user.getPasswordHash())).thenReturn(true);
         when(jwtTokenService.issue(user.getId(), "agent@example.com", Role.AGENT))

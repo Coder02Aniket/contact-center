@@ -22,6 +22,9 @@ public record ProvisionAgentRequest(
         @Size(min = 12, max = 72, message = "must be between 12 and 72 characters")
         String password,
 
+        @Size(max = 80, message = "must be at most 80 characters")
+        String displayName,
+
         @Min(value = 1, message = "must be at least 1")
         @Max(value = 50, message = "must be at most 50")
         int capacity,

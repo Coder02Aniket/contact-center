@@ -88,6 +88,7 @@ it together with `users`.
 | D8 | UUID primary keys | IDs are exposed in URLs and WebSocket destinations; UUIDs avoid enumeration and leak no volume | Phase 1 |
 | D9 | Redis wired in Phase 1 (compose + starter + container asserted in test base) | Phase 2's atomic assignment depends on it; proving connectivity early avoids a mid-phase detour | Phase 1 |
 | D10 | CSRF for the refresh cookie handled by `SameSite=Strict` + rotation, documented as a tradeoff | Only one cookie-authenticated state-changing route; full double-submit CSRF is disproportionate here | Phase 1 |
+| D11 | `users.display_name` added (NOT NULL, derived from the email local part when not supplied) | Without it the customer widget has no label for an agent except the agent's email address. Treats the plan's `users` column list as a minimum, not a maximum | Phase 1 |
 
 ### Open questions
 
@@ -146,7 +147,9 @@ routing/repository/AgentRepository.java, SkillRepository.java, QueueRepository.j
 
 ```
 src/main/resources/db/migration/V2__refresh_tokens.sql
-  refresh_tokens(id, user_id fk, token_hash unique, expires_at, created_at, revoked_at, replaced_by_id)
+  refresh_tokens(id, user_id fk, token_hash unique, family_id, issued_at, expires_at, revoked_at)
+src/main/resources/db/migration/V3__user_display_name.sql
+  users.display_name NOT NULL, backfilled from the email local part
 common/error/ApiError.java, GlobalExceptionHandler.java, NotFoundException.java, ConflictException.java
 auth/domain/RefreshToken.java, auth/repository/RefreshTokenRepository.java
 auth/api/RegisterRequest.java, LoginRequest.java, TokenResponse.java, UserResponse.java

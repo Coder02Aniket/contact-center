@@ -23,6 +23,9 @@ public class User {
     @Column(nullable = false, length = 320)
     private String email;
 
+    @Column(name = "display_name", nullable = false, length = 80)
+    private String displayName;
+
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
@@ -38,15 +41,34 @@ public class User {
         // Required by JPA.
     }
 
-    private User(UUID id, String email, String passwordHash, Role role) {
+    private User(UUID id, String email, String passwordHash, Role role, String displayName) {
         this.id = Objects.requireNonNull(id, "id");
         this.email = normalizeEmail(email);
+        this.displayName = normalizeDisplayName(displayName, this.email);
         this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash");
         this.role = Objects.requireNonNull(role, "role");
     }
 
-    public static User register(String email, String passwordHash, Role role) {
-        return new User(UUID.randomUUID(), email, passwordHash, role);
+    public static User register(String email, String passwordHash, Role role, String displayName) {
+        return new User(UUID.randomUUID(), email, passwordHash, role, displayName);
+    }
+
+    /**
+     * Single normalization point for display names, mirroring normalizeEmail. When no
+     * name is supplied it falls back to the email local part, so the column can stay
+     * NOT NULL and no caller has to handle a missing name.
+     */
+    public static String normalizeDisplayName(String displayName, String normalizedEmail) {
+        if (displayName != null && !displayName.isBlank()) {
+            String trimmed = displayName.trim();
+            if (trimmed.length() > 80) {
+                throw new IllegalArgumentException("display name must be at most 80 characters");
+            }
+            return trimmed;
+        }
+        int at = normalizedEmail.indexOf('@');
+        String localPart = at < 0 ? normalizedEmail : normalizedEmail.substring(0, at);
+        return localPart.length() <= 80 ? localPart : localPart.substring(0, 80);
     }
 
     /**
@@ -67,6 +89,10 @@ public class User {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getDisplayName() {
+        return displayName;
     }
 
     public String getPasswordHash() {

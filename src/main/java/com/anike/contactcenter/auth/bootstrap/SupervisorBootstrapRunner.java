@@ -51,7 +51,7 @@ public class SupervisorBootstrapRunner implements ApplicationRunner {
             log.info("Supervisor bootstrap skipped: {} already exists", normalizedEmail);
             return;
         }
-        accountProvisioningService.createUser(normalizedEmail, password, Role.SUPERVISOR);
+        accountProvisioningService.createUser(normalizedEmail, password, Role.SUPERVISOR, null);
         log.info("Supervisor bootstrap created account {}", normalizedEmail);
     }
 }

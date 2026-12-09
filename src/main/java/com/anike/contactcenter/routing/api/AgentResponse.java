@@ -11,16 +11,17 @@ public record AgentResponse(
         UUID id,
         UUID userId,
         String email,
+        String displayName,
         AgentStatus status,
         int capacity,
         List<String> skills) {
 
-    public static AgentResponse from(Agent agent, String email) {
+    public static AgentResponse from(Agent agent, String email, String displayName) {
         List<String> skillNames = agent.getSkills().stream()
                 .map(Skill::getName)
                 .sorted(Comparator.naturalOrder())
                 .toList();
         return new AgentResponse(
-                agent.getId(), agent.getUserId(), email, agent.getStatus(), agent.getCapacity(), skillNames);
+                agent.getId(), agent.getUserId(), email, displayName, agent.getStatus(), agent.getCapacity(), skillNames);
     }
 }
