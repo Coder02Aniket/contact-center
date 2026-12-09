@@ -36,7 +36,7 @@ app:
     jwt:
       # Local development default only. Production must provide JWT_SECRET.
       secret: ${JWT_SECRET:local-dev-only-change-me-32-bytes-minimum-secret}
-      issuer: contact-center
+      issuer: https://contact-center.local
       access-token-ttl: 15m
       refresh-token-ttl: 7d
     refresh-cookie:
