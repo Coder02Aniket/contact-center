@@ -37,6 +37,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/refresh", "/api/auth/logout")
                         .permitAll()
+                        // The WebSocket handshake carries no token: browsers cannot set an
+                        // Authorization header on the dial. The STOMP CONNECT frame is
+                        // authenticated by StompAuthInterceptor before any frame is handled.
+                        .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2

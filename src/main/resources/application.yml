@@ -49,6 +49,9 @@ app:
     assignment-timeout: ${CHAT_ASSIGNMENT_TIMEOUT:20s}
     # Sweep cadence in milliseconds. One timer for the whole application.
     sweep-interval: ${CHAT_SWEEP_INTERVAL:5000}
+  websocket:
+    # Browser origins allowed to open the STOMP endpoint. The JWT is still required.
+    allowed-origin-patterns: ${WS_ALLOWED_ORIGINS:http://localhost:5173}
   bootstrap:
     supervisor:
       email: ${APP_BOOTSTRAP_SUPERVISOR_EMAIL:}

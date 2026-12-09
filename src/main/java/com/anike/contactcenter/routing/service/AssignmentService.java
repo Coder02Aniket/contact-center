@@ -3,6 +3,7 @@ package com.anike.contactcenter.routing.service;
 import com.anike.contactcenter.routing.domain.Agent;
 import com.anike.contactcenter.routing.domain.AgentStatus;
 import com.anike.contactcenter.routing.domain.ChatSession;
+import com.anike.contactcenter.routing.event.ChatAssignedEvent;
 import com.anike.contactcenter.routing.repository.AgentRepository;
 import com.anike.contactcenter.routing.repository.ChatSessionRepository;
 import com.anike.contactcenter.routing.strategy.AgentCandidate;
@@ -10,9 +11,12 @@ import com.anike.contactcenter.routing.strategy.RoutingStrategy;
 import java.time.Clock;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,16 +56,19 @@ public class AssignmentService {
     private final ChatSessionRepository chatRepository;
     private final AgentRepository agentRepository;
     private final RoutingStrategy routingStrategy;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AssignmentService(
             ChatSessionRepository chatRepository,
             AgentRepository agentRepository,
             RoutingStrategy routingStrategy,
+            ApplicationEventPublisher events,
             Clock clock) {
         this.chatRepository = chatRepository;
         this.agentRepository = agentRepository;
         this.routingStrategy = routingStrategy;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -89,12 +96,23 @@ public class AssignmentService {
         List<Agent> eligible = skillId == null
                 ? agentRepository.findEligible(AgentStatus.AVAILABLE)
                 : agentRepository.findEligibleForSkill(AgentStatus.AVAILABLE, skillId);
+        Map<UUID, Agent> agentsById =
+                eligible.stream().collect(Collectors.toMap(Agent::getId, agent -> agent));
         List<AgentCandidate> ranked = routingStrategy.rank(
                 eligible.stream().map(AgentCandidate::from).toList(), skillId);
 
         for (AgentCandidate candidate : ranked) {
             if (agentRepository.tryReserveCapacity(candidate.id()) == 1) {
                 chat.assignTo(candidate.id(), clock.instant());
+                Agent agent = agentsById.get(candidate.id());
+                // Published inside the transaction; the listener runs after commit so a
+                // rollback never pushes a push for an assignment that did not happen.
+                events.publishEvent(new ChatAssignedEvent(
+                        chat.getId(),
+                        agent.getId(),
+                        agent.getUserId(),
+                        chat.getCustomerId(),
+                        chat.getAssignedAt()));
                 return true;
             }
         }
