@@ -44,9 +44,14 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         }
         if (StompCommand.CONNECT.equals(accessor.getCommand())) {
             authenticate(accessor);
-        } else if (accessor.getUser() == null) {
+        } else if (!StompCommand.DISCONNECT.equals(accessor.getCommand())
+                && accessor.getUser() == null) {
             // A frame on a channel that never carried a CONNECT (or whose CONNECT was
-            // stripped) must not be processed with anonymous identity.
+            // stripped) must not be processed with anonymous identity. DISCONNECT is the
+            // exception: when a socket closes without one, Spring synthesizes the frame
+            // after the session's user is gone, and rejecting it only turns a normal
+            // close into a logged ERROR plus a redundant close of an already-closed
+            // socket.
             throw new MessagingException("Not authenticated");
         }
         return message;
