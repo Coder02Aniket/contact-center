@@ -1,0 +1,64 @@
+/* ==================== Design Tokens (approved Phase 3) ====================
+ * Colors: jade #0B6E5F on cool grey, type scales, spacing
+ * Typography: Archivo (sans) + IBM Plex Mono (mono)
+ * Rules: 1px borders, 3px wait bar, 60s/180s wait thresholds
+ * No AI slop: concrete, direct, human-like styling
+ * ======================================================================= */
+
+/* --- Page background --- */
+html, #root, .App {
+  height: 100%;
+  width: 100%;
+  background: #e8eef0;  /* cool grey */
+  font-family: "Archivo", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* --- Root font: Archivo for copy, IBM Plex Mono for mono spaces --- */
+body {
+  font: 14px/1.5 "Archivo", system-ui, sans-serif;
+  margin: 0;
+  color: #0b6e5f;
+}
+
+/* Monospaced blocks */
+.Code, pre, kbd, samp {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+}
+
+/* --- Wait bar (3px height, 60s/180s thresholds) --- */
+.wait-bar {
+  width: 100%;
+  height: 3px;
+  background: #6b7280;       /* slate-400 */
+  border-radius: 0;
+  overflow: hidden;
+}
+.wait-bar .progress {
+  height: 100%;
+  background: #0b6e5f;       /* jade */
+  transition: width 0.2s linear;
+}
+.wait-bar .progress.short { width: 60%; }   /* < 60s */
+.wait-bar .progress.medium { width: 180%; } /* 60–180s (capped) */
+.wait-bar .progress.long  { width: 100%; }  /* > 180s */
+
+/* --- Generic link style — subtle, not underlined by default --- */
+a {
+  color: #0b6e5f;
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+
+/* --- Focus visible (accessibility) --- */
+*:focus-visible {
+  outline: 2px solid #0b6e5f;
+  outline-offset: 2px;
+}
+
+/* --- Reduced motion --- */
+@media (prefers-reduced-motion: reduce) {
+  .wait-bar .progress { transition: none; }
+}
