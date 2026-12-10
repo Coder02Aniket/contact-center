@@ -105,8 +105,8 @@ it together with `users`.
 |---|---|---|---|
 | Q1 | Is `POST /api/agents` (supervisor provisioning, used for the 403 test) in scope for Phase 1? | Phase 1 commit 3 | Accepted into Phase 1 |
 | Q2 | Node/npm not on PATH - needed for Phase 4 | Phase 4 | Resolved: Bun 1.4.4 is on PATH. Use `bun install` and run Vite under Bun (`bunx --bun vite`) so no Node install is required |
-| Q3 | The design requires the accept countdown to come from the API, but `ChatResponse` currently exposes `assignedAt` only. Add an absolute `acceptDeadline` (or `assignmentTimeoutSeconds`) in Phase 3 alongside the STOMP assignment push | Phase 4 | Open — carried into the first Phase 4 task. The assignment push carries `assignedAt` and the timeout is server configuration (`CHAT_ASSIGNMENT_TIMEOUT`), so the console cannot derive the deadline yet |
-| Q4 | Customers need a skill catalog to choose from, and skills currently exist only when an agent is provisioned with one. Add `GET /api/skills` when the widget is built | Phase 4 | Open |
+| Q3 | The design requires the accept countdown to come from the API, but `ChatResponse` currently exposes `assignedAt` only. Add an absolute `acceptDeadline` (or `assignmentTimeoutSeconds`) in Phase 3 alongside the STOMP assignment push | Phase 4 | Resolved in Phase 4: `ChatResponse`, `ChatAssignedEvent` and `AssignmentNotification` carry an absolute `acceptDeadline` computed by `AssignmentWindow` from `CHAT_ASSIGNMENT_TIMEOUT`, so the console no longer derives the deadline |
+| Q4 | Customers need a skill catalog to choose from, and skills currently exist only when an agent is provisioned with one. Add `GET /api/skills` when the widget is built | Phase 4 | Resolved in Phase 4: `GET /api/skills` lists existing names to any signed-in user, the widget offers them as an optional topic, and General is the default. There is no customer-side skill creation, so a chat can never ask for a queue that does not exist |
 
 ---
 
@@ -254,6 +254,20 @@ https://github.com/Coder02Aniket/contact-center.
 - `frontend/` React + Vite: customer widget, agent console, supervisor dashboard.
 - Shared API + STOMP client modules; access token in memory, refresh via cookie.
 - Component tests for agent console and dashboard; frontend build + tests in CI.
+
+Delivered as: React 19 + Vite behind one in-memory access token (refresh on boot and on a
+401), one STOMP client per signed-in session, and the three views under `/`, `/agent` and
+`/supervisor`. The console bootstraps from `GET /api/agents/me` and `GET /api/chats/mine`;
+assignments arrive on `/user/queue/assignments` and draw their countdown from the absolute
+`acceptDeadline` (Q3). The supervisor board paints `GET /api/supervisor/overview` and then
+follows `/topic/supervisor/overview`.
+
+The widget offers the `GET /api/skills` catalog as an optional topic (Q4), because a chat
+may only ask for a skill that exists. Visual rules, thresholds and copy follow
+`docs/design/DESIGN.md`.
+
+Status: frontend build and component tests pass locally, and the `frontend` CI job runs
+both next to `./mvnw verify`.
 
 ## 9. Phase 5 — Performance
 
