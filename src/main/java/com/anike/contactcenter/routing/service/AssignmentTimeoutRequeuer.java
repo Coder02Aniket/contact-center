@@ -4,11 +4,9 @@ import com.anike.contactcenter.routing.domain.ChatSession;
 import com.anike.contactcenter.routing.event.ChatRequeuedEvent;
 import com.anike.contactcenter.routing.repository.AgentRepository;
 import com.anike.contactcenter.routing.repository.ChatSessionRepository;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,20 +24,17 @@ public class AssignmentTimeoutRequeuer {
     private final ChatSessionRepository chatRepository;
     private final AgentRepository agentRepository;
     private final ApplicationEventPublisher events;
-    private final Duration assignmentTimeout;
+    private final AssignmentWindow assignmentWindow;
 
     public AssignmentTimeoutRequeuer(
             ChatSessionRepository chatRepository,
             AgentRepository agentRepository,
             ApplicationEventPublisher events,
-            @Value("${app.routing.assignment-timeout:20s}") Duration assignmentTimeout) {
-        if (assignmentTimeout.isZero() || assignmentTimeout.isNegative()) {
-            throw new IllegalArgumentException("assignment-timeout must be positive");
-        }
+            AssignmentWindow assignmentWindow) {
         this.chatRepository = chatRepository;
         this.agentRepository = agentRepository;
         this.events = events;
-        this.assignmentTimeout = assignmentTimeout;
+        this.assignmentWindow = assignmentWindow;
     }
 
     /**
@@ -47,7 +42,7 @@ public class AssignmentTimeoutRequeuer {
      */
     @Transactional
     public int requeueExpired(Instant now) {
-        List<ChatSession> expired = chatRepository.claimExpiredAssignments(now.minus(assignmentTimeout));
+        List<ChatSession> expired = chatRepository.claimExpiredAssignments(now.minus(assignmentWindow.timeout()));
         for (ChatSession chat : expired) {
             UUID agentId = chat.getAssignedAgentId();
             chat.requeue();

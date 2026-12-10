@@ -92,4 +92,12 @@ public interface ChatSessionRepository extends JpaRepository<ChatSession, UUID> 
 
     @EntityGraph(attributePaths = "requiredSkill")
     List<ChatSession> findByStatusOrderByPriorityAscCreatedAtAsc(ChatStatus status);
+
+    /**
+     * The agent console's initial paint. Without it, a reload would silently drop an
+     * assignment the agent had not accepted yet.
+     */
+    @EntityGraph(attributePaths = "requiredSkill")
+    List<ChatSession> findByAssignedAgentIdAndStatusInOrderByCreatedAtAsc(
+            UUID assignedAgentId, Collection<ChatStatus> statuses);
 }

@@ -57,6 +57,7 @@ public class AssignmentService {
     private final AgentRepository agentRepository;
     private final RoutingStrategy routingStrategy;
     private final ApplicationEventPublisher events;
+    private final AssignmentWindow assignmentWindow;
     private final Clock clock;
 
     public AssignmentService(
@@ -64,11 +65,13 @@ public class AssignmentService {
             AgentRepository agentRepository,
             RoutingStrategy routingStrategy,
             ApplicationEventPublisher events,
+            AssignmentWindow assignmentWindow,
             Clock clock) {
         this.chatRepository = chatRepository;
         this.agentRepository = agentRepository;
         this.routingStrategy = routingStrategy;
         this.events = events;
+        this.assignmentWindow = assignmentWindow;
         this.clock = clock;
     }
 
@@ -112,7 +115,8 @@ public class AssignmentService {
                         agent.getId(),
                         agent.getUserId(),
                         chat.getCustomerId(),
-                        chat.getAssignedAt()));
+                        chat.getAssignedAt(),
+                        assignmentWindow.deadlineFor(chat.getAssignedAt())));
                 return true;
             }
         }

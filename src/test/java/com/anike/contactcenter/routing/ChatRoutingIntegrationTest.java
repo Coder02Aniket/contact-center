@@ -40,6 +40,7 @@ class ChatRoutingIntegrationTest extends RoutingTestSupport {
                 .andExpect(jsonPath("$.requiredSkill").value(skill))
                 .andExpect(jsonPath("$.priority").value(1))
                 .andExpect(jsonPath("$.assignedAt").isNotEmpty())
+                .andExpect(jsonPath("$.acceptDeadline").isNotEmpty())
                 .andReturn();
         UUID chatId = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
 
@@ -50,7 +51,8 @@ class ChatRoutingIntegrationTest extends RoutingTestSupport {
                         .header("Authorization", bearer(agentToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.acceptedAt").isNotEmpty());
+                .andExpect(jsonPath("$.acceptedAt").isNotEmpty())
+                .andExpect(jsonPath("$.acceptDeadline").doesNotExist());
 
         mockMvc.perform(get("/api/chats/" + chatId).header("Authorization", bearer(agentToken)))
                 .andExpect(status().isOk())
@@ -102,6 +104,22 @@ class ChatRoutingIntegrationTest extends RoutingTestSupport {
                         .content(json(Map.of("requiredSkill", "missing-" + UUID.randomUUID()))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void theSkillCatalogListsExistingSkillNamesForAnySignedInUser() throws Exception {
+        String skill = "Catalog-" + UUID.randomUUID();
+        createUnstaffedSkill(skill);
+
+        MvcResult catalog = mockMvc.perform(get("/api/skills")
+                        .header("Authorization", bearer(newCustomer().token())))
+                .andExpect(status().isOk())
+                .andReturn();
+        List<String> names = JsonPath.read(catalog.getResponse().getContentAsString(), "$[*].name");
+        assertThat(names).contains(skill);
+
+        mockMvc.perform(get("/api/skills"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -179,6 +197,67 @@ class ChatRoutingIntegrationTest extends RoutingTestSupport {
                 .andExpect(status().isForbidden());
 
         assertThat(chatIds).hasSize(4);
+    }
+
+    @Test
+    void anAgentReadsOnlyItsOwnInProgressChats() throws Exception {
+        String skill = "Own-" + UUID.randomUUID();
+        AgentAccount first = availableAgent(skill, 2);
+        AgentAccount second = availableAgent(skill, 2);
+        Customer customer = newCustomer();
+
+        MvcResult created = mockMvc.perform(post("/api/chats")
+                        .header("Authorization", bearer(customer.token()))
+                        .contentType(APPLICATION_JSON)
+                        .content(json(Map.of("requiredSkill", skill))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        UUID chatId = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
+        String assignedAgentId = JsonPath.read(created.getResponse().getContentAsString(), "$.assignedAgentId");
+
+        AgentAccount assigned = first.id().toString().equals(assignedAgentId) ? first : second;
+        AgentAccount other = assigned == first ? second : first;
+        String assignedToken = login(assigned.email(), PASSWORD);
+
+        mockMvc.perform(get("/api/chats/mine").header("Authorization", bearer(assignedToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(chatId.toString()))
+                .andExpect(jsonPath("$[0].acceptDeadline").isNotEmpty());
+
+        mockMvc.perform(get("/api/chats/mine")
+                        .header("Authorization", bearer(login(other.email(), PASSWORD))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+
+        mockMvc.perform(get("/api/chats/mine")
+                        .header("Authorization", bearer(newSupervisorToken())))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/chats/" + chatId + "/accept")
+                        .header("Authorization", bearer(assignedToken)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/chats/mine").header("Authorization", bearer(assignedToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$[0].acceptDeadline").doesNotExist());
+    }
+
+    @Test
+    void anAgentReadsItsOwnProfileAndNobodyElseDoes() throws Exception {
+        String skill = "Self-" + UUID.randomUUID();
+        AgentAccount agent = availableAgent(skill, 3);
+
+        mockMvc.perform(get("/api/agents/me")
+                        .header("Authorization", bearer(login(agent.email(), PASSWORD))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(agent.id().toString()))
+                .andExpect(jsonPath("$.capacity").value(3))
+                .andExpect(jsonPath("$.skills[0]").value(skill));
+
+        mockMvc.perform(get("/api/agents/me")
+                        .header("Authorization", bearer(newCustomer().token())))
+                .andExpect(status().isForbidden());
     }
 
     @Test

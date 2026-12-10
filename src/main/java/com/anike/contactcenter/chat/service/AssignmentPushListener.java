@@ -25,6 +25,7 @@ public class AssignmentPushListener {
         messagingTemplate.convertAndSendToUser(
                 event.agentUserId().toString(),
                 "/queue/assignments",
-                new AssignmentNotification(event.chatId(), event.customerId(), event.assignedAt()));
+                new AssignmentNotification(
+                        event.chatId(), event.customerId(), event.assignedAt(), event.acceptDeadline()));
     }
 }

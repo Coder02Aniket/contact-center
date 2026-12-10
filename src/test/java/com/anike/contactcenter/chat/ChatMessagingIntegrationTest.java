@@ -7,7 +7,8 @@ import com.anike.contactcenter.AbstractStompIntegrationTest;
 import com.anike.contactcenter.chat.api.AssignmentNotification;
 import com.anike.contactcenter.chat.api.MessageResponse;
 import com.anike.contactcenter.chat.api.SendMessageRequest;
-import com.anike.contactcenter.common.websocket.StompError;import com.anike.contactcenter.routing.api.CreateChatRequest;
+import com.anike.contactcenter.common.websocket.StompError;
+import com.anike.contactcenter.routing.api.CreateChatRequest;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -41,7 +42,9 @@ class ChatMessagingIntegrationTest extends AbstractStompIntegrationTest {
         StompSession customerSession = connect(customer.token());
 
         UUID chatId = chatService.create(customer.userId(), new CreateChatRequest(skill, 1)).id();
-        assertThat(await(assignment).chatId()).isEqualTo(chatId);
+        AssignmentNotification notification = await(assignment);
+        assertThat(notification.chatId()).isEqualTo(chatId);
+        assertThat(notification.acceptDeadline()).isAfter(notification.assignedAt());
 
         BlockingQueue<MessageResponse> agentInbox =
                 subscribeQueue(agentSession, topic(chatId), MessageResponse.class);

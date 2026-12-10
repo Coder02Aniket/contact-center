@@ -39,6 +39,12 @@ public class ChatController {
         return chatService.waiting();
     }
 
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('AGENT')")
+    public List<ChatResponse> mine(@AuthenticationPrincipal Jwt jwt) {
+        return chatService.mine(callerId(jwt));
+    }
+
     @GetMapping("/{id}")
     public ChatResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return chatService.get(id, callerId(jwt), isSupervisor(jwt));

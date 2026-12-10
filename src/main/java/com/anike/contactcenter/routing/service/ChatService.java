@@ -46,4 +46,8 @@ public class ChatService {
     public List<ChatResponse> waiting() {
         return dataService.waiting();
     }
+
+    public List<ChatResponse> mine(UUID callerId) {
+        return dataService.mine(callerId);
+    }
 }

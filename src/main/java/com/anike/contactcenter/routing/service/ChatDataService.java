@@ -11,6 +11,7 @@ import com.anike.contactcenter.routing.repository.AgentRepository;
 import com.anike.contactcenter.routing.repository.ChatSessionRepository;
 import com.anike.contactcenter.routing.repository.SkillRepository;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,6 +30,7 @@ public class ChatDataService {
     private final AgentRepository agentRepository;
     private final SkillRepository skillRepository;
     private final ChatAccessPolicy accessPolicy;
+    private final AssignmentWindow assignmentWindow;
     private final Clock clock;
 
     public ChatDataService(
@@ -36,11 +38,13 @@ public class ChatDataService {
             AgentRepository agentRepository,
             SkillRepository skillRepository,
             ChatAccessPolicy accessPolicy,
+            AssignmentWindow assignmentWindow,
             Clock clock) {
         this.chatRepository = chatRepository;
         this.agentRepository = agentRepository;
         this.skillRepository = skillRepository;
         this.accessPolicy = accessPolicy;
+        this.assignmentWindow = assignmentWindow;
         this.clock = clock;
     }
 
@@ -64,7 +68,7 @@ public class ChatDataService {
             throw new AccessDeniedException("This chat is assigned to another agent");
         }
         chat.accept(clock.instant());
-        return ChatResponse.from(chat);
+        return view(chat);
     }
 
     /**
@@ -85,7 +89,7 @@ public class ChatDataService {
         if (heldSlot && agentId != null) {
             agentRepository.releaseCapacity(agentId);
         }
-        return ChatResponse.from(chat);
+        return view(chat);
     }
 
     @Transactional(readOnly = true)
@@ -93,14 +97,36 @@ public class ChatDataService {
         ChatSession chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new NotFoundException("Chat not found"));
         accessPolicy.requireView(chat, callerId, supervisor);
-        return ChatResponse.from(chat);
+        return view(chat);
     }
 
     @Transactional(readOnly = true)
     public List<ChatResponse> waiting() {
         return chatRepository.findByStatusOrderByPriorityAscCreatedAtAsc(ChatStatus.WAITING).stream()
-                .map(ChatResponse::from)
+                .map(this::view)
                 .toList();
+    }
+
+    /**
+     * Everything an agent currently holds, accepted or not. Ordered by creation so the
+     * console rail is stable across refreshes.
+     */
+    @Transactional(readOnly = true)
+    public List<ChatResponse> mine(UUID callerId) {
+        UUID agentId = accessPolicy.requireAgentId(callerId);
+        return chatRepository
+                .findByAssignedAgentIdAndStatusInOrderByCreatedAtAsc(
+                        agentId, List.of(ChatStatus.ASSIGNED, ChatStatus.ACTIVE))
+                .stream()
+                .map(this::view)
+                .toList();
+    }
+
+    private ChatResponse view(ChatSession chat) {
+        Instant deadline = chat.getStatus() == ChatStatus.ASSIGNED
+                ? assignmentWindow.deadlineFor(chat.getAssignedAt())
+                : null;
+        return ChatResponse.from(chat, deadline);
     }
 
     private ChatSession lock(UUID chatId) {
