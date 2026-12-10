@@ -1,0 +1,59 @@
+/*
+ * Design tokens. Values are the contract from docs/design/DESIGN.md §2, §3 and §5.
+ * Nothing outside this file may invent a hex value or a spacing step.
+ */
+:root {
+  /* Palette */
+  --bg: #edf1f0;
+  --surface: #ffffff;
+  --surface-sunken: #e2e8e6;
+  --text: #131e1c;
+  --text-muted: #56635f;
+  --line: #c9d4d1;
+  --line-strong: #74857f;
+  --accent: #0b6e5f;
+  --attention: #b0341f;
+
+  /* Derived tints — explicit hex, no alpha */
+  --accent-tint: #e4f0ed;
+  --attention-tint: #fbede7;
+  --wait-under: #8fa09b;
+  --wait-mid: #e7b5a3;
+  --wait-over: #b0341f;
+
+  /* Type */
+  --font-sans: Archivo, ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Spacing — multiples of 4/8 only */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  /* Radius */
+  --r-2: 2px;
+  --r-4: 4px;
+  --r-6: 6px;
+  --r-8: 8px;
+  --r-16: 16px;
+  --r-full: 999px;
+
+  /* Elevation — two levels only */
+  --e-1: 0 1px 2px rgba(19, 30, 28, 0.08), 0 8px 24px rgba(19, 30, 28, 0.1);
+
+  /* Motion */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+}
